@@ -1,0 +1,543 @@
+name: Fall detection radar
+products:
+  - id: udixtj772wjxfs1d
+    model: HP320-W
+entities:
+  # ---------- Status ----------
+  - entity: binary_sensor
+    class: occupancy
+    dps:
+      - id: 1  # presence_state (assumes "none" = nobody)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+        mapping:
+          - dps_val: none
+            value: false
+          - value: true
+  - entity: sensor
+    name: Presence state
+    category: diagnostic
+    icon: mdi:account-question
+    dps:
+      - id: 1  # presence_state (enum, values unknown: raw value shown)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+  - entity: binary_sensor
+    name: Fall detected
+    class: safety
+    dps:
+      - id: 42  # fall_state: "normal" seen; any other non-"none" value = alarm
+        type: string
+        name: sensor
+        readonly: true
+        mapping:
+          - dps_val: normal
+            value: false
+          - dps_val: none
+            value: false
+          - value: true
+  - entity: sensor
+    name: Fall state
+    icon: mdi:human-handsdown
+    dps:
+      - id: 42  # fall_state (enum, values unknown: raw value shown)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+  - entity: sensor
+    name: Human posture
+    icon: mdi:human
+    dps:
+      - id: 41  # human_posture (enum, values unknown: raw value shown)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+  - entity: sensor
+    name: Breath state
+    icon: mdi:lungs
+    dps:
+      - id: 44  # breath_state (enum, values unknown: raw value shown)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+  - entity: sensor
+    name: Heart rate state
+    icon: mdi:heart-pulse
+    dps:
+      - id: 46  # heart_rate_state (enum, values unknown: raw value shown)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+  - entity: sensor
+    name: Entry/exit room
+    icon: mdi:door
+    dps:
+      - id: 48  # entry_exit_room (enum, values unknown: raw value shown)
+        type: string
+        name: sensor
+        optional: true
+        readonly: true
+  - entity: sensor
+    name: Respiratory rate
+    icon: mdi:lungs
+    dps:
+      - id: 43  # breath_rate, 0-50 BRPM
+        type: integer
+        name: sensor
+        optional: true
+        readonly: true
+        unit: BRPM
+        range:
+          min: 0
+          max: 50
+        class: measurement
+  - entity: sensor
+    name: Heart rate
+    icon: mdi:heart-pulse
+    dps:
+      - id: 45  # heart_rate, 0-200 BPM
+        type: integer
+        name: sensor
+        optional: true
+        readonly: true
+        unit: BPM
+        range:
+          min: 0
+          max: 200
+        class: measurement
+  - entity: sensor
+    name: People count
+    icon: mdi:account-group
+    dps:
+      - id: 54  # people_number, 0-100
+        type: integer
+        name: sensor
+        optional: true
+        readonly: true
+        range:
+          min: 0
+          max: 100
+        class: measurement
+      - id: 49  # area_presence_state (json array per area)
+        type: json
+        name: area_presence_state
+        optional: true
+      - id: 50  # area_human_state (json array per person)
+        type: json
+        name: area_human_state
+        optional: true
+      - id: 51  # human_track (json array of x/y/z per person)
+        type: json
+        name: human_track
+        optional: true
+      - id: 79  # radar_set_feedback (json struct)
+        type: json
+        name: radar_set_feedback
+        optional: true
+  - entity: sensor
+    class: illuminance
+    dps:
+      - id: 20  # illuminance_value, 0-10000 lux
+        type: integer
+        name: sensor
+        optional: true
+        readonly: true
+        unit: lx
+        range:
+          min: 0
+          max: 10000
+        class: measurement
+  - entity: binary_sensor
+    name: Bedside monitoring
+    icon: mdi:bed
+    dps:
+      - id: 47  # monitor_state
+        type: string
+        name: sensor
+        readonly: true
+        mapping:
+          - dps_val: monitor_state
+            value: true
+          - dps_val: none
+            value: false
+  - entity: sensor
+    name: Vital signs state
+    class: enum
+    icon: mdi:heart-pulse
+    dps:
+      - id: 95  # vital_signs_state
+        type: string
+        name: sensor
+        readonly: true
+        mapping:
+          - dps_val: normal
+            value: Normal
+          - dps_val: weak_vital_state
+            value: Weak
+  - entity: sensor
+    name: Sleep state
+    class: enum
+    icon: mdi:sleep
+    dps:
+      - id: 96  # sleep_awake_state
+        type: string
+        name: sensor
+        readonly: true
+        mapping:
+          - dps_val: light_sleep
+            value: Light sleep
+          - dps_val: deep_sleep
+            value: Deep sleep
+          - dps_val: awake
+            value: Awake
+      - id: 103  # sleep_report (raw)
+        type: base64
+        name: sleep_report
+        optional: true
+  - entity: sensor
+    name: Radar signal stability
+    class: enum
+    category: diagnostic
+    icon: mdi:signal
+    dps:
+      - id: 97  # radar_signal_stability
+        type: string
+        name: sensor
+        readonly: true
+        mapping:
+          - dps_val: low
+            value: Low
+          - dps_val: mid
+            value: Medium
+          - dps_val: good
+            value: Good
+      # JSON / raw DPs exposed as attributes (too long for an HA state)
+      - id: 64  # area_setting
+        type: json
+        name: area_setting
+        optional: true
+      - id: 102  # track_report_threshold
+        type: json
+        name: track_report_threshold
+        optional: true
+      - id: 104  # auto_area_measure
+        type: base64
+        name: auto_area_measure
+        optional: true
+
+  # ---------- Mode / installation ----------
+  - entity: select
+    name: Function mode
+    category: config
+    icon: mdi:radar
+    dps:
+      - id: 55  # function_mode
+        type: string
+        name: option
+        mapping:
+          - dps_val: "null"
+            value: None
+          - dps_val: area_detect
+            value: Area detection
+          - dps_val: fall_detect
+            value: Fall detection
+          - dps_val: vital_sign_detect
+            value: Vital sign detection
+  - entity: select
+    name: Installation type
+    category: config
+    icon: mdi:wall
+    dps:
+      - id: 56  # installation_type
+        type: string
+        name: option
+        mapping:
+          - dps_val: top_mount
+            value: Ceiling
+          - dps_val: side_mount
+            value: Wall
+  - entity: number
+    name: Installation height
+    category: config
+    icon: mdi:arrow-expand-vertical
+    dps:
+      - id: 57  # installation_height
+        type: integer
+        name: value
+        unit: m
+        range:
+          min: 150
+          max: 300
+        mapping:
+          - scale: 100
+            step: 10
+  - entity: number
+    name: Installation angle
+    category: config
+    icon: mdi:angle-acute
+    dps:
+      - id: 80  # installation_angle
+        type: integer
+        name: value
+        unit: "°"
+        range:
+          min: 0
+          max: 180
+  - entity: number
+    name: Boundary forward
+    category: config
+    icon: mdi:arrow-up-bold
+    dps:
+      - id: 58  # boundary_forward
+        type: integer
+        name: value
+        unit: m
+        range:
+          min: 0
+          max: 600
+        mapping:
+          - scale: 100
+            step: 10
+  - entity: number
+    name: Boundary backward
+    category: config
+    icon: mdi:arrow-down-bold
+    dps:
+      - id: 59  # boundary_backward
+        type: integer
+        name: value
+        unit: m
+        range:
+          min: 0
+          max: 200
+        mapping:
+          - scale: 100
+            step: 10
+  - entity: number
+    name: Boundary left
+    category: config
+    icon: mdi:arrow-left-bold
+    dps:
+      - id: 60  # boundary_left
+        type: integer
+        name: value
+        unit: m
+        range:
+          min: 0
+          max: 400
+        mapping:
+          - scale: 100
+            step: 10
+  - entity: number
+    name: Boundary right
+    category: config
+    icon: mdi:arrow-right-bold
+    dps:
+      - id: 61  # boundary_right
+        type: integer
+        name: value
+        unit: m
+        range:
+          min: 0
+          max: 400
+        mapping:
+          - scale: 100
+            step: 10
+
+  # ---------- Switches ----------
+  - entity: light
+    translation_key: indicator
+    category: config
+    dps:
+      - id: 24  # indicator
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Presence reset
+    category: config
+    icon: mdi:motion-sensor
+    dps:
+      - id: 27  # hps_set_switch
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Radar
+    category: config
+    icon: mdi:radar
+    dps:
+      - id: 35  # radar_enable_switch
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Human tracking
+    category: config
+    icon: mdi:account-search
+    dps:
+      - id: 65  # human_tracking_switch
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Posture detection
+    category: config
+    icon: mdi:human-handsdown
+    dps:
+      - id: 88  # posture_detect_switch
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Vital sign detection
+    category: config
+    icon: mdi:heart-pulse
+    dps:
+      - id: 89  # vital_sign_detect_switch
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Sit on ground detection
+    category: config
+    icon: mdi:seat-passenger
+    dps:
+      - id: 92  # sit_ground_switch
+        type: boolean
+        name: switch
+  - entity: switch
+    name: Sit up in bed detection
+    category: config
+    icon: mdi:bed
+    dps:
+      - id: 93  # sit_up_in_bed_switch
+        type: boolean
+        name: switch
+
+  # ---------- Timing / thresholds ----------
+  - entity: number
+    name: Presence time
+    category: config
+    icon: mdi:timer-outline
+    dps:
+      - id: 12  # presence_time
+        type: integer
+        name: value
+        unit: s
+        range:
+          min: 2
+          max: 3600
+  - entity: number
+    name: Fall judge time
+    category: config
+    icon: mdi:timer-alert-outline
+    dps:
+      - id: 66  # fall_judge_time
+        type: integer
+        name: value
+        unit: s
+        range:
+          min: 10
+          max: 60
+        mapping:
+          - step: 10
+  - entity: number
+    name: Sit on ground judge time
+    category: config
+    icon: mdi:timer-outline
+    dps:
+      - id: 94  # sit_ground_judge_time
+        type: integer
+        name: value
+        unit: s
+        range:
+          min: 1
+          max: 240
+        mapping:
+          - step: 10
+  - entity: number
+    name: Weak sign judge time
+    category: config
+    icon: mdi:timer-outline
+    dps:
+      - id: 90  # weak_sign_judge_time
+        type: integer
+        name: value
+        unit: min
+        range:
+          min: 1
+          max: 15
+  - entity: number
+    name: Weak sign sensitivity
+    category: config
+    icon: mdi:tune
+    dps:
+      - id: 91  # weak_sign_sensitivity
+        type: integer
+        name: value
+        range:
+          min: 1
+          max: 99
+  - entity: number
+    name: Report interval
+    category: config
+    icon: mdi:timer-sync-outline
+    dps:
+      - id: 101  # interval_time
+        type: integer
+        name: value
+        unit: s
+        range:
+          min: 1
+          max: 60
+  - entity: number
+    name: Breath upper limit
+    category: config
+    icon: mdi:lungs
+    dps:
+      - id: 69  # breath_upper_limit
+        type: integer
+        name: value
+        unit: BRPM
+        range:
+          min: 11
+          max: 50
+  - entity: number
+    name: Breath lower limit
+    category: config
+    icon: mdi:lungs
+    dps:
+      - id: 70  # breath_lower_limit
+        type: integer
+        name: value
+        unit: BRPM
+        range:
+          min: 0
+          max: 10
+  - entity: number
+    name: Heart rate upper limit
+    category: config
+    icon: mdi:heart-pulse
+    dps:
+      - id: 71  # heart_upper_limit
+        type: integer
+        name: value
+        unit: BPM
+        range:
+          min: 81
+          max: 200
+  - entity: number
+    name: Heart rate lower limit
+    category: config
+    icon: mdi:heart-pulse
+    dps:
+      - id: 72  # heart_lower_limit
+        type: integer
+        name: value
+        unit: BPM
+        range:
+          min: 0
+          max: 80
